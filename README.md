@@ -6,6 +6,8 @@ bimo is a small, dependency-free Python library for building ANSI-colored
 text, bordered panels, horizontal/vertical menus, and adaptive full-screen terminal
 dashboards.
 
+https://github.com/dr1zzyy/bimo
+
 ```python
 from bimo import colors, styles, design, text, panel, menu
 
@@ -1721,6 +1723,86 @@ python examples/live_dashboard.py
 At an 80x24 terminal the configured 25-row panel is re-rendered in fit mode to 24
 rows, and the full-height frame is written without a trailing newline, so the screen
 does not scroll. Press Ctrl+C to exit.
+
+## Publicar en PyPI
+
+bimo se publica en PyPI. Sigue estos pasos para subir una nueva versión.
+
+### 1. Instala las herramientas de publicación
+
+```bash
+python -m pip install --upgrade build twine wheel
+```
+
+### 2. Sube el número de versión
+
+Edita `pyproject.toml` y cambia el campo `version` (por ejemplo, de `0.1.1` a `0.1.2`). Commitea el cambio:
+
+```bash
+git add pyproject.toml README.md
+git commit -m "Bump version to 0.1.2"
+```
+
+La versión de `pyproject.toml` es la que se publicará en PyPI. No puedes subir dos veces la misma versión.
+
+### 3. Construye los paquetes
+
+Desde la raíz del proyecto:
+
+```bash
+rm -rf dist build *.egg-info
+python -m build
+```
+
+Esto genera en `dist/` un wheel (`.whl`) y un sdist (`.tar.gz`).
+
+### 4. Prueba en TestPyPI (recomendado)
+
+Antes de subir a PyPI, prueba en TestPyPI:
+
+```bash
+python -m twine upload --repository testpypi dist/*
+```
+
+Instala desde TestPyPI para verificar que funciona:
+
+```bash
+python -m pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ bimo
+```
+
+### 5. Sube a PyPI
+
+Cuando estés seguro, sube a PyPI:
+
+```bash
+python -m twine upload dist/*
+```
+
+Necesitarás un token de API de PyPI (crealo en https://pypi.org/manage/account/). `twine` te pedirá el nombre de usuario (`__token__`) y el token como contraseña.
+
+### 6. Etiqueta el release (opcional pero recomendado)
+
+```bash
+git tag v0.1.2
+git push origin v0.1.2
+```
+
+### Resumen de comandos
+
+```bash
+python -m pip install --upgrade build twine
+# editar pyproject.toml (nueva versión)
+git add pyproject.toml README.md
+git commit -m "release 0.1.2"
+rm -rf dist build *.egg-info
+python -m build
+python -m twine upload --repository testpypi dist/*
+# verificar que se instala bien...
+python -m twine upload dist/*
+git tag v0.1.2 && git push origin v0.1.2
+```
+
+Nota: `readme = "README.md"` en `pyproject.toml` hace que PyPI use este archivo como la descripción larga del paquete.
 
 ## Function and method index
 
