@@ -6,10 +6,6 @@ bimo is a small, dependency-free Python library for building ANSI-colored
 text, bordered panels, horizontal/vertical menus, and adaptive full-screen terminal
 dashboards.
 
-Everything is implemented with the Python standard library: ANSI escape sequences,
-`os.get_terminal_size()`, threads, and `unittest`. Install it with `pip install .`
-(or `pip install -e .` while developing); there are no external runtime dependencies.
-
 ```python
 from bimo import colors, styles, design, text, panel, menu
 
