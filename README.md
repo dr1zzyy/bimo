@@ -1,5 +1,7 @@
 # bimo
 
+![bimo demo](bimo-demo.gif)
+
 
 ## Quick shift
 bimo is a small, dependency-free Python library for building ANSI-colored
