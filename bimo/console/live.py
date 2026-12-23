@@ -16,6 +16,9 @@ from bimo.console.terminal import FALLBACK, ResizeWatcher, terminal_size
 
 
 CLEAR_SCREEN = "\033[2J\033[H"
+CURSOR_HOME = "\033[H"
+CLEAR_LINE = "\033[K"
+CLEAR_BELOW = "\033[J"
 HIDE_CURSOR = "\033[?25l"
 SHOW_CURSOR = "\033[?25h"
 
@@ -24,6 +27,21 @@ def _clear_screen() -> None:
     """Erase the terminal screen and move the cursor to the top-left."""
     sys.stdout.flush()
     sys.stdout.write(CLEAR_SCREEN)
+
+
+def _draw(rows: list[str], lines: int | None = None) -> None:
+    """Overwrite the previous frame in place.
+
+    Many terminals push the screen into the scrollback on every ``ESC[2J``, so
+    frames go back to the top-left and clear line by line instead. Each line is
+    cleared before its text: clearing after a full-width row could erase its
+    last character.
+    """
+    frame = CURSOR_HOME + "\n".join(CLEAR_LINE + row for row in rows or [""])
+    if lines is None or len(rows) < lines:
+        frame += "\n" + CLEAR_BELOW
+    sys.stdout.write(frame)
+    sys.stdout.flush()
 
 
 class LiveConsole:
@@ -260,13 +278,8 @@ class LiveConsole:
                 self._paint(terminal_size(self.fallback))
 
     def _write(self, rows: list[str], size=None) -> list[str]:
-        """Clear the screen and write the given rows to stdout."""
-        lines = None if size is None else max(1, int(size[1]))
-        _clear_screen()
-        sys.stdout.write("\n".join(rows))
-        if lines is None or len(rows) < lines:
-            sys.stdout.write("\n")
-        sys.stdout.flush()
+        """Overwrite the previous frame with the given rows."""
+        _draw(rows, None if size is None else max(1, int(size[1])))
         self._dirty.clear()
         return rows
 
@@ -435,7 +448,7 @@ class LiveView:
         self._dirty.set()
 
     def start(self) -> "LiveView":
-        """Start the resize watcher and hide the cursor."""
+        """Start the resize watcher, clear the screen, and hide the cursor."""
         if self._started:
             return self
 
@@ -443,6 +456,7 @@ class LiveView:
         self._watcher.start()
         self._dirty.set()
         self._started = True
+        _clear_screen()
         sys.stdout.write(HIDE_CURSOR)
         sys.stdout.flush()
         return self
@@ -459,11 +473,7 @@ class LiveView:
         size = terminal_size(self.fallback)
         lines = max(1, int(size[1]))
         rows = list(self.render_fn(size))[:lines]
-        _clear_screen()
-        sys.stdout.write("\n".join(rows))
-        if len(rows) < lines:
-            sys.stdout.write("\n")
-        sys.stdout.flush()
+        _draw(rows, lines)
         return rows
 
     def run(self) -> None:

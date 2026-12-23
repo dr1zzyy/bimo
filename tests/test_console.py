@@ -465,6 +465,15 @@ class FakeWatcher:
         return None
 
 
+FRAME_START = "\033[H\033[K"
+
+
+def last_frame_of(output):
+    """Return the last painted frame without its line/below clearing codes."""
+    frame = output.getvalue().split(FRAME_START)[-1]
+    return frame.replace("\033[K", "").replace("\033[J", "")
+
+
 class TestClearScreen(unittest.TestCase):
     def test_terminal_uses_ansi(self):
         from bimo.console.live import CLEAR_SCREEN, _clear_screen
@@ -506,7 +515,7 @@ class TestLiveView(unittest.TestCase):
         self.assertEqual(rows, ["one", "two"])
         self.assertIn("\033[?25l", output.getvalue())
         self.assertIn("\033[2J\033[H", output.getvalue())
-        self.assertIn("one\ntwo", output.getvalue())
+        self.assertIn("one\n\033[Ktwo\n\033[J", output.getvalue())
         self.assertIn("\033[?25h", output.getvalue())
 
     def test_tick_without_start(self):
@@ -554,9 +563,11 @@ class TestLiveConsole(unittest.TestCase):
                 threading.Event().wait(0.005)
             console.stop()
 
-        frames = output.getvalue().split("\033[2J\033[H")
+        frames = output.getvalue().split(FRAME_START)
         self.assertGreater(console.ticks, 1)
         self.assertGreater(len(frames), 2)
+        # solo se limpia al arrancar: cada ESC[2J llenaría el historial
+        self.assertEqual(output.getvalue().count("\033[2J"), 1)
         self.assertIn("tick 1", output.getvalue())
 
     def test_live_rejects_invalid_tick(self):
@@ -587,7 +598,7 @@ class TestLiveConsole(unittest.TestCase):
             panel(content="abc", width=None, border=True, color=None).show()
             console._paint((12, 20))
 
-        last_frame = output.getvalue().split("\033[2J\033[H")[-1]
+        last_frame = last_frame_of(output)
         rows = last_frame.splitlines()
         self.assertTrue(rows)
         self.assertEqual({visible_width(row) for row in rows}, {12})
@@ -605,7 +616,7 @@ class TestLiveConsole(unittest.TestCase):
             console._on_resize((18, 6))
             console._paint((18, 6))
 
-        last_frame = output.getvalue().split("\033[2J\033[H")[-1]
+        last_frame = last_frame_of(output)
         rows = last_frame.splitlines()
         self.assertEqual(len(rows), 6)
         self.assertEqual({visible_width(row) for row in rows}, {18})
@@ -623,7 +634,7 @@ class TestLiveConsole(unittest.TestCase):
                 threading.Event().wait(0.005)
             console._paint((100, 30))
 
-        last_frame = output.getvalue().split("\033[2J\033[H")[-1]
+        last_frame = last_frame_of(output)
         rows = last_frame.splitlines()
         self.assertEqual({visible_width(row) for row in rows}, {20})
         self.assertEqual(len(rows), 1)
@@ -653,7 +664,7 @@ class TestLiveConsole(unittest.TestCase):
                 ),
                 gap=2,
             ).show()
-            frame = output.getvalue().split("\033[2J\033[H")[-1]
+            frame = last_frame_of(output)
             console.stop()
 
         rows = frame.splitlines()
@@ -686,7 +697,7 @@ class TestLiveConsole(unittest.TestCase):
                 gap=2,
             ).show()
             console._paint((80, 24))
-            frame = output.getvalue().split("\033[2J\033[H")[-1]
+            frame = last_frame_of(output)
             console.stop()
 
         rows = frame.splitlines()
@@ -702,7 +713,7 @@ class TestLiveConsole(unittest.TestCase):
              redirect_stdout(output):
             console = live()
             panel(content="x", width=20, color=None).show()
-            frame = output.getvalue().split("\033[2J\033[H")[-1]
+            frame = last_frame_of(output)
             console.stop()
 
         self.assertTrue(frame.endswith("\n"))

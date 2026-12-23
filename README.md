@@ -1593,7 +1593,8 @@ tests and advanced users may need them.
 
 | Helper | Description |
 | --- | --- |
-| `_clear_screen()` | Flushes, then writes the ANSI clear sequence on every stream. |
+| `_clear_screen()` | Flushes, then writes the ANSI clear sequence on every stream. Used once on start, not per frame. |
+| `_draw(rows, lines)` | Overwrites the previous frame in place, so repaints do not fill the scrollback. |
 | `LiveConsole._takes_fit(renderer)` | Heuristic: `True` if the renderer accepts varargs or at least two positional parameters. |
 | `LiveConsole._render_frame(size, fit)` | Calls the frame with `(size, fit)` or `(size)`. |
 | `LiveConsole._fit_rows(rows, size, fitted)` | Clamps rows to the terminal height; re-renders in fit mode when possible. |
